@@ -30,7 +30,7 @@ Para rodar este script, você precisará ter instalado na sua máquina:
 
 pip install -r requirements.txt
 
-Configuração de Ambiente (.env)
+## Configuração de Ambiente (.env)
 Por questões de segurança, as senhas e chaves de API não ficam no código. 
 Crie um arquivo chamado .env na mesma pasta do script e preencha com as suas credenciais:
 METABASE_BASE_URL - URL do endpoint dedicado para a API.
@@ -40,12 +40,12 @@ SENDGRID_API_KEY - Chave secreta da sua conta SendGrid.
 SENDGRID_FROM_EMAIL - E-mail do remetente autorizado no SendGrid.
 MARITACA_API_KEY - Chave de API do Maritaca AI (Sabia-4).
 
-*Modo de Teste (DRY RUN)
+## Modo de Teste (DRY RUN)
 Antes de enviar e-mails reais para os alunos, é altamente recomendado rodar o script em modo de simulação. 
 Para isso, abra o arquivo principal .py e certifique-se de que a variável de teste está ativada: Python DRY_RUN = True
 Neste modo, o script fará todo o processamento de dados e consultas à IA, mas os e-mails serão apenas impressos na tela (no terminal) e os arquivos Excel gerados receberão o sufixo _DRYRUN.
 
-*Estrutura de Diretórios
+## Estrutura de Diretórios
 Ao rodar o script, ele organizará os arquivos da seguinte forma:
 1. raw_table.xlsx: A base de dados bruta baixada na execução atual.
 2. filtered_comments.xlsx: A tabela apenas com os casos críticos (escalados pela IA).
