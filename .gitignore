@@ -1,0 +1,41 @@
+# ==========================================
+# SEGURANÇA (CRÍTICO)
+# ==========================================
+.env
+.env.*
+
+# ==========================================
+# ARQUIVOS DE DADOS E EXCEL DO PROJETO
+# ==========================================
+# Ignora as tabelas geradas no fluxo normal
+raw_table.xlsx
+filtered_comments.xlsx
+
+# Ignora os arquivos gerados em modo DRY_RUN
+*_DRYRUN.xlsx
+
+# Ignora todo o histórico salvo na pasta de arquivos mortos
+archive/
+
+# Se você gerar outros Excels temporários, isso ignora todos:
+# *.xlsx 
+# (Descomente a linha acima se quiser ignorar QUALQUER excel na pasta)
+
+# ==========================================
+# AMBIENTES VIRTUAIS E PYTHON (PADRÃO)
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+env/
+.venv/
+Pipfile.lock
+
+# ==========================================
+# SISTEMA OPERACIONAL E EDITORES (PADRÃO)
+# ==========================================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
