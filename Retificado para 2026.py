@@ -14,9 +14,9 @@ from sendgrid.helpers.mail import (
 from python_http_client.exceptions import BadRequestsError
 
 # ————— Configuração Geral —————
-BASE_URL          = "https://metabase-int.paciente360.com.br"
-USERNAME          = "ruben.nogueira@paciente360.com.br"
-PASSWORD          = "oYpWZF_yyJvx2G"
+BASE_URL          = ""
+USERNAME          = ""
+PASSWORD          = ""
 DASHBOARD_ID      = 48
 
 SCRIPT_DIR        = os.path.dirname(os.path.abspath(__file__))
