@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import pandas as pd
 import requests
 import openai
+from dotenv import load_dotenv
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import (
     Mail, Attachment, FileContent, FileName, FileType, Disposition,
@@ -13,18 +14,22 @@ from sendgrid.helpers.mail import (
 )
 from python_http_client.exceptions import BadRequestsError
 
+# ————— Carrega as variáveis do arquivo .env —————
+load_dotenv()
+
 # ————— Configuração Geral —————
-BASE_URL          = ""
-USERNAME          = ""
-PASSWORD          = ""
-DASHBOARD_ID      = 48
+BASE_URL          = os.getenv("METABASE_BASE_URL")
+METABASE_API_KEY  = os.getenv("METABASE_API_KEY")
+DASHBOARD_ID      = int(os.getenv("METABASE_DASHBOARD_ID", 48))
 
 SCRIPT_DIR        = os.path.dirname(os.path.abspath(__file__))
 RAW_XLSX          = os.path.join(SCRIPT_DIR, "raw_table.xlsx")
 FILTERED_XLSX     = os.path.join(SCRIPT_DIR, "filtered_comments.xlsx")
 
-# Hard-coded SendGrid key
-SENDGRID_API_KEY  = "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"
+# Puxando chaves do .env
+SENDGRID_API_KEY  = os.getenv("SENDGRID_API_KEY")
+FROM_EMAIL        = os.getenv("SENDGRID_FROM_EMAIL")
+MARITACA_API_KEY  = os.getenv("MARITACA_API_KEY")
 
 ANALYST_EMAILS    = [
     "vanessa.fraga@cursosactive.com.br",
@@ -34,11 +39,10 @@ TEMPLATE_POSITIVO = "d-6a4936974b5b42eabdf6cb3021b3e81f"
 TEMPLATE_NEGATIVO = "d-25aedd6fc80c4133a92e2d2d70f33908"
 
 # ————— MODO DE TESTE (DRY RUN) —————
-# True: Não envia emails, não move arquivos reais, gera Excels com sufixo _DRYRUN
-DRY_RUN = False 
+DRY_RUN = False
 
 openai_client = openai.OpenAI(
-    api_key="106510904080513630747_1e47c3c6f78d9ef7",
+    api_key=MARITACA_API_KEY, 
     base_url="https://chat.maritaca.ai/api",
 )
 
@@ -70,7 +74,7 @@ def send_via_sendgrid(to_email, subject, body="Em anexo, os casos filtrados para
         return
 
     message = Mail(
-        from_email="ruben.nogueira@cursosactive.com.br",
+        from_email=FROM_EMAIL,
         to_emails=to_email,
         subject=subject,
         html_content=body
@@ -100,14 +104,8 @@ def send_via_sendgrid(to_email, subject, body="Em anexo, os casos filtrados para
 
 
 def send_to_student(student_email, sentiment, comment_text, nota):
-    # Validação de e-mail
     if pd.isna(student_email) or not str(student_email).strip():
         return
-
-    # Lógica ajustada para escala de 1 a 5:
-    # Positivo: Template Positivo
-    # Negativo: Template Negativo
-    # Neutro: Se nota >= 4 (80% da nota máxima) -> Positivo. Senão -> Negativo.
     
     if sentiment == "positivo":
         template_id = TEMPLATE_POSITIVO
@@ -122,7 +120,7 @@ def send_to_student(student_email, sentiment, comment_text, nota):
         return
 
     message = Mail(
-        from_email="ruben.nogueira@cursosactive.com.br",
+        from_email=FROM_EMAIL,
         to_emails=student_email
     )
     message.template_id = template_id
@@ -137,27 +135,39 @@ def send_to_student(student_email, sentiment, comment_text, nota):
         resp = sg.send(message)
         print(f"[SendGrid] student {student_email} ({sentiment}, nota={nota}): {resp.status_code}")
     except BadRequestsError as e:
-        print(f"[SendGrid] BadRequest {e.status_code}: {e.body}")
-        raise
+        # Apenas avisa, sem quebrar o código inteiro
+        print(f"[SendGrid] BadRequest {e.status_code}: {e.body} - Pulando envio para {student_email}")
 
 # ————— Funções Metabase e Classificação IA —————
 
 def login(session):
-    resp = session.post(
-        f"{BASE_URL}/api/session",
-        json={"username": USERNAME, "password": PASSWORD}
-    )
-    resp.raise_for_status()
+    print(">>> Configurando autenticação via API Key do Metabase...")
+    if not METABASE_API_KEY:
+        raise ValueError("Chave de API do Metabase não encontrada no .env!")
+    
+    # Injeta a API Key diretamente no cabeçalho
+    session.headers.update({
+        "x-api-key": METABASE_API_KEY,
+        "Content-Type": "application/json"
+    })
+    
+    # Faz um teste rápido para garantir que a chave tem permissão
+    resp = session.get(f"{BASE_URL}/api/user/current", timeout=15)
+    if resp.status_code == 200:
+        print("✅ Autenticação via API Key funcionando perfeitamente!")
+    else:
+        print(f"❌ A API Key falhou (Status {resp.status_code}).")
+        raise RuntimeError("API Key inválida. Verifique se copiou certo do Metabase.")
 
 
 def fetch_dashboard(session):
-    resp = session.get(f"{BASE_URL}/api/dashboard/{DASHBOARD_ID}")
+    resp = session.get(f"{BASE_URL}/api/dashboard/{DASHBOARD_ID}", timeout=15)
     resp.raise_for_status()
     return resp.json()
 
 
 def fetch_card_data(session, card_id):
-    resp = session.post(f"{BASE_URL}/api/card/{card_id}/query/json")
+    resp = session.post(f"{BASE_URL}/api/card/{card_id}/query/json", timeout=30)
     resp.raise_for_status()
     return resp.json()
 
@@ -173,9 +183,6 @@ def filter_last_7_days(df, date_col):
 # --- NOVA LÓGICA DE IA (ESCALA 1-5 CORRIGIDA) ---
 
 def classify_comment(text):
-    """
-    Classifica se o comentário precisa de revisão humana (escalonamento).
-    """
     if not isinstance(text, str) or len(text.strip()) < 3:
         return False
 
@@ -229,9 +236,6 @@ def classify_comment(text):
 
 
 def classify_sentiment(text: str, nota: float) -> str:
-    """
-    Classifica sentimento usando a nota como âncora (ESCALA 1 a 5).
-    """
     if not isinstance(text, str):
         text = ""
 
@@ -240,7 +244,6 @@ def classify_sentiment(text: str, nota: float) -> str:
         "Use a nota (escala de 1 a 5 estrelas) como âncora principal, e o texto para refinar a classificação."
     )
 
-    # Prompt Ajustado para Escala 1-5
     prompt = (
         f"O aluno deu uma nota {nota} (numa escala de 1 a 5) e fez o seguinte comentário: \"{text}\".\n\n"
         "Regras:\n"
@@ -316,7 +319,6 @@ def main():
 
     # 3) Salvar raw e filtrar últimos 7 dias
     
-    # Nome do arquivo de saída (Dry Run)
     raw_filename = RAW_XLSX
     if DRY_RUN:
         raw_filename = raw_filename.replace(".xlsx", "_DRYRUN.xlsx")
