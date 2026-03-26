@@ -33,7 +33,8 @@ MARITACA_API_KEY  = os.getenv("MARITACA_API_KEY")
 
 ANALYST_EMAILS    = [
     "vanessa.fraga@cursosactive.com.br",
-    "bianca.zalaf@cursosactive.com.br"
+    "bianca.zalaf@cursosactive.com.br",
+    "mayara.bringel@cursosactive.com.br"
 ]
 TEMPLATE_POSITIVO = "d-6a4936974b5b42eabdf6cb3021b3e81f"
 TEMPLATE_NEGATIVO = "d-25aedd6fc80c4133a92e2d2d70f33908"
