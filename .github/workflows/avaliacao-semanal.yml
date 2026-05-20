@@ -1,0 +1,34 @@
+name: Avaliação Semanal
+
+on:
+  schedule:
+    # Toda segunda-feira às 10:00 BRT (13:00 UTC)
+    - cron: "0 13 * * 1"
+  workflow_dispatch: # permite rodar manualmente pelo GitHub
+
+jobs:
+  rodar-script:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Rodar script de avaliações
+        env:
+          METABASE_BASE_URL: ${{ secrets.METABASE_BASE_URL }}
+          METABASE_API_KEY: ${{ secrets.METABASE_API_KEY }}
+          METABASE_DASHBOARD_ID: ${{ secrets.METABASE_DASHBOARD_ID }}
+          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+          SENDGRID_FROM_EMAIL: ${{ secrets.SENDGRID_FROM_EMAIL }}
+          MARITACA_API_KEY: ${{ secrets.MARITACA_API_KEY }}
+        run: python "Retificado para 2026.py"
