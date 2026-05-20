@@ -24,6 +24,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Rodar script de avaliações
+        id: rodar
         env:
           METABASE_BASE_URL: ${{ secrets.METABASE_BASE_URL }}
           METABASE_API_KEY: ${{ secrets.METABASE_API_KEY }}
@@ -32,3 +33,40 @@ jobs:
           SENDGRID_FROM_EMAIL: ${{ secrets.SENDGRID_FROM_EMAIL }}
           MARITACA_API_KEY: ${{ secrets.MARITACA_API_KEY }}
         run: python "Retificado para 2026.py"
+
+      - name: Notificar falha por e-mail
+        if: failure()
+        env:
+          SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+          SENDGRID_FROM_EMAIL: ${{ secrets.SENDGRID_FROM_EMAIL }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+        run: |
+          python - <<'EOF'
+          import os, requests
+
+          api_key    = os.environ["SENDGRID_API_KEY"]
+          from_email = os.environ["SENDGRID_FROM_EMAIL"]
+          to_email   = os.environ["NOTIFY_EMAIL"]
+          run_url    = "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+          payload = {
+              "personalizations": [{"to": [{"email": to_email}]}],
+              "from": {"email": from_email},
+              "subject": "❌ Falha no script de Avaliações Semanais",
+              "content": [{
+                  "type": "text/html",
+                  "value": f"""
+                  <p>O workflow <strong>Avaliação Semanal</strong> falhou.</p>
+                  <p><a href="{run_url}">Clique aqui para ver os logs no GitHub Actions</a></p>
+                  """
+              }]
+          }
+
+          resp = requests.post(
+              "https://api.sendgrid.com/v3/mail/send",
+              headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+              json=payload,
+              timeout=15
+          )
+          print(f"Notificação enviada: {resp.status_code}")
+          EOF
